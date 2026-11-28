@@ -15,9 +15,9 @@ export function DropZone({ onOpen, isDragging }: DropZoneProps) {
           <FileUp size={28} strokeWidth={1.7} aria-hidden="true" />
         </div>
         <p className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">Document review workspace</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl dark:text-white">Proofread math, with confidence.</h1>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl dark:text-white">Instant LaTeX Viewer &amp; Docx Proofreader</h1>
         <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500 dark:text-slate-400">
-          Preview your Word document with every LaTeX expression rendered. Spot errors here, then make corrections in Word.
+          An online LaTeX viewer for .docx files. Render formulas, inspect syntax errors, and copy exact source to correct in Word.
         </p>
 
         <button type="button" onClick={onOpen} className="primary-button mt-7">

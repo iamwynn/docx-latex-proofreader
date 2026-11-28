@@ -61,6 +61,7 @@ function App() {
   const [errorMessage, setErrorMessage] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const toastTimeoutRef = useRef<number | null>(null)
+  const documentOperationRef = useRef(0)
 
   useEffect(() => {
     const root = window.document.documentElement
@@ -89,6 +90,7 @@ function App() {
       return
     }
 
+    const operationId = ++documentOperationRef.current
     setErrorMessage('')
     setIsLoading(true)
     const scrollContainer = window.document.getElementById('document-scroll')
@@ -96,6 +98,7 @@ function App() {
     try {
       const buffer = await file.arrayBuffer()
       const processed = await processDocx(buffer)
+      if (operationId !== documentOperationRef.current) return
       setFileSource({ file, handle, source })
       setDocument(processed)
       setLastChecked(new Date())
@@ -104,10 +107,27 @@ function App() {
         if (nextScrollContainer) nextScrollContainer.scrollTop = previousScrollTop
       })
     } catch (error) {
+      if (operationId !== documentOperationRef.current) return
       const details = error instanceof Error ? error.message : 'The document could not be read.'
       setErrorMessage(`Unable to open this document. It may be damaged, password-protected, or currently unavailable. ${details}`)
     } finally {
-      setIsLoading(false)
+      if (operationId === documentOperationRef.current) setIsLoading(false)
+    }
+  }, [])
+
+  const handleCloseFile = useCallback(() => {
+    documentOperationRef.current += 1
+    setFileSource(null)
+    setDocument(null)
+    setLastChecked(null)
+    setIsLoading(false)
+    setErrorMessage('')
+    setToastMessage('')
+    setCopiedLatex(null)
+    if (inputRef.current) inputRef.current.value = ''
+    if (toastTimeoutRef.current !== null) {
+      window.clearTimeout(toastTimeoutRef.current)
+      toastTimeoutRef.current = null
     }
   }, [])
 
@@ -139,6 +159,7 @@ function App() {
 
   const handleReload = useCallback(async () => {
     if (!fileSource?.handle || isLoading) return
+    const operationId = ++documentOperationRef.current
     setErrorMessage('')
     setIsLoading(true)
     const scrollContainer = window.document.getElementById('document-scroll')
@@ -150,6 +171,7 @@ function App() {
       }
       const freshFile = await fileSource.handle.getFile()
       const processed = await processDocx(await freshFile.arrayBuffer())
+      if (operationId !== documentOperationRef.current) return
       setFileSource({ ...fileSource, file: freshFile })
       setDocument(processed)
       setLastChecked(new Date())
@@ -159,10 +181,11 @@ function App() {
       })
       showToast('Document reloaded and checked.')
     } catch (error) {
+      if (operationId !== documentOperationRef.current) return
       const details = error instanceof Error ? error.message : 'The document could not be read.'
       setErrorMessage(`Unable to reload this document. Check that it is still available and not locked by another application. ${details}`)
     } finally {
-      setIsLoading(false)
+      if (operationId === documentOperationRef.current) setIsLoading(false)
     }
   }, [fileSource, isLoading, showToast])
 
@@ -185,11 +208,14 @@ function App() {
       if (event.key.toLowerCase() === 'r' && fileSource?.handle) {
         event.preventDefault()
         void handleReload()
+      } else if (event.key === 'Escape' && fileSource) {
+        event.preventDefault()
+        handleCloseFile()
       }
     }
     window.addEventListener('keydown', handleShortcut)
     return () => window.removeEventListener('keydown', handleShortcut)
-  }, [fileSource, handleReload])
+  }, [fileSource, handleCloseFile, handleReload])
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
@@ -216,6 +242,7 @@ function App() {
         totalMathCount={document?.totalMathCount ?? 0}
         errorCount={document?.errors.length ?? 0}
         onOpen={() => void handleOpen()}
+        onCloseFile={handleCloseFile}
         onReload={() => void handleReload()}
         canReload={Boolean(fileSource?.handle)}
         isReloading={isLoading}
