@@ -34,19 +34,22 @@ git clone [https://github.com/iamwynn/docx-latex-proofreader.git](https://github
 cd docx-latex-proofreader
 npm install
 npm run dev
+```
 Open http://localhost:5173 in Google Chrome or Microsoft Edge.
 
 Production Build
-Bash
+
+```bash
 npm run build
+```
 Proofreading Workflow
 Click Open .docx (or drag and drop a .docx file) in Chrome or Edge.
 
-Review all rendered inline ($...$) and display ($$...$$) formulas, or inspect flagged items in the Error Inspector sidebar.
+Review all rendered inline (`$...$`) and display (`$$...$$`) formulas, or inspect flagged items in the Error Inspector sidebar.
 
 Click any formula on the page to copy its raw LaTeX string to your clipboard.
 
-Paste (Ctrl+F -> Ctrl+V) in Microsoft Word to locate and fix the typo, then save (Ctrl+S).
+Paste (**Ctrl+F -> Ctrl+V**) in Microsoft Word to locate and fix the typo, then save (**Ctrl+S**).
 
 Click Reload in the web app to verify the updated formula immediately.
 
@@ -54,8 +57,6 @@ Author
 Win Min Thant (Wynn)
 
 GitHub: @iamwynn
-
-LinkedIn: Win Min Thant
 
 License
 MIT
