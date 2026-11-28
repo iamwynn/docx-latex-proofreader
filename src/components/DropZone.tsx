@@ -7,7 +7,7 @@ interface DropZoneProps {
 
 export function DropZone({ onOpen, isDragging }: DropZoneProps) {
   return (
-    <main className="flex min-h-[calc(100vh-76px)] items-center justify-center px-5 py-12">
+    <main className="flex flex-1 items-center justify-center px-5 py-12">
       <section
         className={`w-full max-w-[760px] rounded-2xl border bg-white px-6 py-10 text-center shadow-sm transition-colors sm:px-12 sm:py-14 dark:bg-slate-900 ${isDragging ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-950/20' : 'border-slate-200 dark:border-slate-800'}`}
       >
@@ -26,12 +26,12 @@ export function DropZone({ onOpen, isDragging }: DropZoneProps) {
         </button>
         <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">Your document stays on this device. Nothing is uploaded.</p>
 
-        <div className="my-9 flex items-center gap-4 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400">
+        <div className="my-9 flex items-center gap-4 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
           <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
           or drop a file here
           <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
         </div>
-        <p className="text-xs text-slate-400">Microsoft Word document · .docx</p>
+        <p className="text-xs text-slate-400 dark:text-slate-500">Microsoft Word document · .docx</p>
 
         <div className="mt-11 grid gap-5 border-t border-slate-100 pt-8 text-left sm:grid-cols-3 dark:border-slate-800">
           {[

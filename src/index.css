@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @import "katex/dist/katex.min.css";
 
 :root {
@@ -13,6 +14,13 @@
   font-weight: 400;
   color: #0f172a;
   background: #f8fafc;
+  color-scheme: light;
+}
+
+:root.dark {
+  color: #f1f5f9;
+  background: #020617;
+  color-scheme: dark;
 }
 
 * {
@@ -130,6 +138,10 @@ a:focus-visible {
 
 .dark .docx-content {
   color: #cbd5e1;
+}
+
+.dark .docx-content .katex {
+  color: #e2e8f0;
 }
 
 .docx-content h1,
@@ -289,6 +301,10 @@ a:focus-visible {
   animation: error-highlight 1.35s ease-out;
 }
 
+.dark .error-pulse {
+  animation-name: error-highlight-dark;
+}
+
 .toast-enter {
   animation: toast-in 180ms ease-out both;
 }
@@ -303,6 +319,19 @@ a:focus-visible {
     outline: 4px solid rgb(239 68 68 / 40%);
     outline-offset: 4px;
     background-color: rgb(254 226 226 / 60%);
+  }
+}
+
+@keyframes error-highlight-dark {
+  0%,
+  100% {
+    outline: 0 solid transparent;
+  }
+  20%,
+  55% {
+    outline: 4px solid rgb(248 113 113 / 45%);
+    outline-offset: 4px;
+    background-color: rgb(127 29 29 / 30%);
   }
 }
 

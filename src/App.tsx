@@ -4,6 +4,7 @@ import type { DragEvent } from 'react'
 import { DocumentViewer } from './components/DocumentViewer'
 import { DropZone } from './components/DropZone'
 import { ErrorSidebar } from './components/ErrorSidebar'
+import { Footer } from './components/Footer'
 import { Toast } from './components/Toast'
 import { Toolbar } from './components/Toolbar'
 import { processDocx } from './utils/docxMathProcessor'
@@ -20,6 +21,15 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 function isDocx(file: File): boolean {
   return file.name.toLowerCase().endsWith('.docx')
+}
+
+function getStoredTheme(): boolean {
+  try {
+    return window.localStorage.getItem('theme') === 'dark'
+  } catch (error) {
+    console.warn('Unable to read the saved theme preference.', error)
+    return false
+  }
 }
 
 function isAbortError(error: unknown): boolean {
@@ -45,7 +55,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [darkMode, setDarkMode] = useState(false)
+  const [darkMode, setDarkMode] = useState(getStoredTheme)
   const [toastMessage, setToastMessage] = useState('')
   const [copiedLatex, setCopiedLatex] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState('')
@@ -53,7 +63,14 @@ function App() {
   const toastTimeoutRef = useRef<number | null>(null)
 
   useEffect(() => {
-    window.document.documentElement.classList.toggle('dark', darkMode)
+    const root = window.document.documentElement
+    root.classList.toggle('dark', darkMode)
+    root.style.colorScheme = darkMode ? 'dark' : 'light'
+    try {
+      window.localStorage.setItem('theme', darkMode ? 'dark' : 'light')
+    } catch (error) {
+      console.warn('Unable to save the theme preference.', error)
+    }
   }, [darkMode])
 
   useEffect(() => () => {
@@ -183,7 +200,7 @@ function App() {
 
   return (
     <div
-      className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100"
+      className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100"
       onDragEnter={(event) => {
         event.preventDefault()
         if (event.dataTransfer.types.includes('Files')) setIsDragging(true)
@@ -229,7 +246,7 @@ function App() {
       )}
 
       {document && fileSource ? (
-        <main className="flex min-h-[calc(100vh-73px)] flex-col md:h-[calc(100vh-73px)] md:min-h-0 md:flex-row md:overflow-hidden">
+        <main className="flex min-h-0 flex-1 flex-col md:flex-row md:overflow-hidden">
           <DocumentViewer html={document.html} onCopy={(raw) => void handleCopy(raw)} />
           {sidebarOpen && <ErrorSidebar errors={document.errors} onCopy={(raw) => void handleCopy(raw)} copiedLatex={copiedLatex} />}
           {isLoading && (
@@ -242,6 +259,7 @@ function App() {
       ) : (
         <DropZone onOpen={() => void handleOpen()} isDragging={isDragging} />
       )}
+      <Footer />
 
       <input
         ref={inputRef}

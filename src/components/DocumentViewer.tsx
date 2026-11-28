@@ -61,7 +61,7 @@ export function DocumentViewer({ html, onCopy }: DocumentViewerProps) {
   }
 
   return (
-    <div className="min-w-0 flex-1 overflow-y-auto px-4 py-8 sm:px-8 lg:px-10" id="document-scroll">
+    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-8 sm:px-8 lg:px-10" id="document-scroll">
       <article
         ref={documentRef}
         className="docx-content mx-auto min-h-[70vh] max-w-4xl rounded-xl border border-slate-200 bg-white px-6 py-10 shadow-sm sm:px-12 sm:py-14 dark:border-slate-800 dark:bg-slate-900"

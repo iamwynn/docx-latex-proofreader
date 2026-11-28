@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://docx-latex-proofreader.vercel.app/sitemap.xml
