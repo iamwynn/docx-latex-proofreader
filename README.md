@@ -1,24 +1,62 @@
 # Docx LaTeX Proofreader
 
-A browser-based proofreading workspace for Word documents containing raw LaTeX. Open a `.docx` file, review its rendered formulas, copy any formula's exact source, correct it in Word, save, and reload to verify the changes.
+A 100% client-side web application for visually proofreading raw LaTeX expressions (`$...$` and `$$...$$`) inside Microsoft Word (`.docx`) files without converting or modifying the source document.
 
-## Run locally
+Built specifically for non-technical data entry and editorial workflows: open a `.docx` file, inspect rendered math formulas and KaTeX syntax errors instantly, click any formula to copy its exact raw LaTeX string for `Ctrl+F` lookup in Word, save your edits, and reload in one click.
 
-```sh
+## Features
+
+- **Zero Backend / Privacy-First:** Files are processed entirely in browser memory using `mammoth.js` and `KaTeX`. Nothing is ever uploaded to a server.
+- **Word XML Split Normalization:** Automatically merges fragmented Word XML text runs (`<w:t>`) so split raw LaTeX delimiters render cleanly.
+- **Click-to-Copy Exact Raw LaTeX:** Click any rendered math formula to copy its exact original `$...$` or `$$...$$` source string (including delimiters) for instant `Ctrl+F` search in Microsoft Word.
+- **Syntax Error Inspector:** Detects KaTeX syntax errors, displays a live error count badge, and lets you jump directly to any broken expression in the document.
+- **One-Click Live Reload:** Uses the browser File System Access API (`showOpenFilePicker`) in Chrome and Edge so you can edit and save (`Ctrl+S`) in Word and reload changes immediately without re-selecting the file.
+- **Light & Dark Theme:** High-contrast paper mode for extended proofreading and full dark mode support.
+
+## Tech Stack
+
+- **Framework:** React + TypeScript + Vite
+- **Styling:** Tailwind CSS v4
+- **DOCX Parser:** `mammoth`
+- **Math Renderer:** `katex`
+- **Icons:** `lucide-react`
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+
+### Installation & Local Development
+
+```bash
+git clone [https://github.com/iamwynn/docx-latex-proofreader.git](https://github.com/iamwynn/docx-latex-proofreader.git)
+cd docx-latex-proofreader
 npm install
 npm run dev
 ```
+Open http://localhost:5173 in Google Chrome or Microsoft Edge.
 
-Create a production build with `npm run build`; run the configured lint checks with `npm run lint`.
+Production Build
 
-## Use
+```bash
+npm run build
+```
+Proofreading Workflow
+Click Open .docx (or drag and drop a .docx file) in Chrome or Edge.
 
-1. Select or drop a `.docx` file into the workspace.
-2. Click a rendered formula to copy its original LaTeX delimiters and source.
-3. Find and correct that source in Word, save the document, then select **Reload** in the workspace. Press `R` outside text-entry controls to reload.
+Review all rendered inline (`$...$`) and display (`$$...$$`) formulas, or inspect flagged items in the Error Inspector sidebar.
 
-The File System Access API enables reloading the same file in supported browsers. Other browsers use the standard file input, where **Reload** is disabled; reopen the saved document to review changes.
+Click any formula on the page to copy its raw LaTeX string to your clipboard.
 
-## Privacy and compatibility
+Paste (**Ctrl+F -> Ctrl+V**) in Microsoft Word to locate and fix the typo, then save (**Ctrl+S**).
 
-Document reading, conversion, formula rendering, and copying happen in the browser. Files are not sent to a server. File System Access API support depends on the browser and secure-context requirements; drag-and-drop and the standard `.docx` file input provide the fallback.
+Click Reload in the web app to verify the updated formula immediately.
+
+Author
+**Win Min Thant (Wynn)**
+
+**GitHub**: ```@iamwynn```
+
+License
+MIT
