@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, FileCheck2, FileText, FolderOpen, Moon, PanelRight, RefreshCw, Sun } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FileText, FolderOpen, Moon, PanelRight, RefreshCw, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 interface ToolbarProps {
@@ -36,9 +36,7 @@ export function Toolbar({
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
       <div className="flex min-h-[72px] flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">
         <a href="#" className="flex shrink-0 items-center gap-2.5 text-slate-950 dark:text-white" aria-label="Docx LaTeX Proofreader home">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-blue-700 text-white">
-            <FileCheck2 size={19} strokeWidth={1.8} aria-hidden="true" />
-          </span>
+          <img src="/logo.svg" alt="Docx LaTeX Proofreader logo" className="h-7 w-7 object-contain" />
           <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">Docx LaTeX Proofreader</span>
         </a>
 
