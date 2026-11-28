@@ -136,6 +136,106 @@ a:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.spreadsheet-grid {
+  width: max-content;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #334155;
+  font-size: 0.8125rem;
+}
+
+.dark .spreadsheet-grid {
+  color: #cbd5e1;
+}
+
+.spreadsheet-grid th,
+.spreadsheet-grid td {
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.spreadsheet-index-column {
+  width: 3.25rem;
+}
+
+.spreadsheet-data-column {
+  width: 12rem;
+}
+
+.dark .spreadsheet-grid th,
+.dark .spreadsheet-grid td {
+  border-color: #334155;
+}
+
+.spreadsheet-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 2rem;
+  padding: 0 0.65rem;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.dark .spreadsheet-grid thead th {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+.spreadsheet-grid .spreadsheet-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  width: 3.25rem;
+  min-width: 3.25rem;
+}
+
+.spreadsheet-grid .spreadsheet-row-header {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  width: 3.25rem;
+  min-width: 3.25rem;
+  padding: 0 0.5rem;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.dark .spreadsheet-grid .spreadsheet-row-header {
+  background: #0f172a;
+  color: #94a3b8;
+}
+
+.spreadsheet-grid .spreadsheet-cell {
+  max-width: 18rem;
+  height: 2.25rem;
+  padding: 0.55rem 0.75rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  vertical-align: middle;
+}
+
+.spreadsheet-grid .spreadsheet-cell > span {
+  display: block;
+  min-height: 1.2rem;
+}
+
+.spreadsheet-grid .spreadsheet-cell:hover {
+  background: #f8fafc;
+}
+
+.dark .spreadsheet-grid .spreadsheet-cell:hover {
+  background: #0f172a;
+}
+
 .dark .docx-content {
   color: #cbd5e1;
 }

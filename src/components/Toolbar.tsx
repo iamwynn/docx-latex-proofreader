@@ -35,11 +35,11 @@ export function Toolbar({
   children,
 }: ToolbarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
       <div className="flex min-h-[72px] flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">
         <a href="#" className="flex shrink-0 items-center gap-2.5 text-slate-950 dark:text-white" aria-label="LaTeX Viewer and Docx Proofreader home">
           <img src="/logo.svg" alt="Docx LaTeX Proofreader logo" className="h-7 w-7 object-contain" />
-          <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">LaTeX Viewer · Docx Proofreader</span>
+          <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">LaTeX Viewer · Document Proofreader</span>
         </a>
 
         {fileName && (
@@ -61,14 +61,14 @@ export function Toolbar({
 
         <div className="ml-auto flex items-center gap-2">
           {fileName && (
-            <button type="button" onClick={onCloseFile} className="secondary-button px-2.5" aria-label="Close document" title="Close document">
+            <button type="button" onClick={onCloseFile} className="secondary-button px-2.5" aria-label="Close file" title="Close file">
               <X size={15} aria-hidden="true" />
               <span className="hidden sm:inline">Close</span>
             </button>
           )}
           <button type="button" onClick={onOpen} className="secondary-button">
             <FolderOpen size={16} aria-hidden="true" />
-            <span className="hidden sm:inline">Open .docx</span>
+            <span className="hidden sm:inline">Open file</span>
           </button>
           {fileName && (
             <span className="group relative">
@@ -78,7 +78,7 @@ export function Toolbar({
               </button>
               {!canReload && (
                 <span role="tooltip" className="pointer-events-none absolute right-0 top-full z-40 mt-2 hidden w-56 rounded-lg bg-slate-900 px-3 py-2 text-xs leading-5 text-white shadow-lg group-hover:block group-focus-within:block">
-                  Reopen with Open .docx to enable one-click reload.
+                  Reopen with the file picker to enable one-click reload.
                 </span>
               )}
             </span>

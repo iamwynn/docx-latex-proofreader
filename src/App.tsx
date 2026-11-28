@@ -5,12 +5,20 @@ import { DocumentViewer } from './components/DocumentViewer'
 import { DropZone } from './components/DropZone'
 import { ErrorSidebar } from './components/ErrorSidebar'
 import { Footer } from './components/Footer'
+import { SpreadsheetViewer } from './components/SpreadsheetViewer'
 import { Toast } from './components/Toast'
 import { Toolbar } from './components/Toolbar'
 import { processDocx } from './utils/docxMathProcessor'
-import type { FileSourceState, ProcessedDocument } from './types/docx'
+import { processSpreadsheet } from './utils/xlsxMathProcessor'
+import type { FileSourceState, MathErrorItem, ProcessedDocument, ProcessedSpreadsheet } from './types/docx'
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+const XLS_MIME = 'application/vnd.ms-excel'
+
+type LoadedContent =
+  | { kind: 'docx'; document: ProcessedDocument }
+  | { kind: 'spreadsheet'; document: ProcessedSpreadsheet }
 
 function isEditableTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (
@@ -19,8 +27,18 @@ function isEditableTarget(target: EventTarget | null): boolean {
   )
 }
 
-function isDocx(file: File): boolean {
-  return file.name.toLowerCase().endsWith('.docx')
+function getFileKind(file: File): LoadedContent['kind'] | null {
+  const extension = file.name.toLowerCase().split('.').pop()
+  if (extension === 'docx') return 'docx'
+  if (extension === 'xlsx' || extension === 'xls' || extension === 'csv') return 'spreadsheet'
+  return null
+}
+
+async function processFile(file: File, buffer: ArrayBuffer): Promise<LoadedContent> {
+  const kind = getFileKind(file)
+  if (kind === 'docx') return { kind, document: await processDocx(buffer) }
+  if (kind === 'spreadsheet') return { kind, document: await processSpreadsheet(buffer) }
+  throw new Error('Unsupported file type.')
 }
 
 function getStoredTheme(): boolean {
@@ -50,7 +68,11 @@ async function hasReadPermission(handle: NonNullable<FileSourceState['handle']>)
 
 function App() {
   const [fileSource, setFileSource] = useState<FileSourceState | null>(null)
-  const [document, setDocument] = useState<ProcessedDocument | null>(null)
+  const [content, setContent] = useState<LoadedContent | null>(null)
+  const [activeSheet, setActiveSheet] = useState('')
+  const [latexRowsOnly, setLatexRowsOnly] = useState(false)
+  const [pendingSpreadsheetError, setPendingSpreadsheetError] = useState<MathErrorItem | null>(null)
+  const handledSpreadsheetErrorRef = useRef<string | null>(null)
   const [lastChecked, setLastChecked] = useState<Date | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
@@ -85,8 +107,8 @@ function App() {
   }, [])
 
   const loadFile = useCallback(async (file: File, source: FileSourceState['source'], handle: FileSourceState['handle']) => {
-    if (!isDocx(file)) {
-      setErrorMessage('Please choose a Microsoft Word .docx document.')
+    if (!getFileKind(file)) {
+      setErrorMessage('Please choose a .docx, .xlsx, .xls, or .csv file.')
       return
     }
 
@@ -97,10 +119,13 @@ function App() {
     const previousScrollTop = scrollContainer?.scrollTop ?? 0
     try {
       const buffer = await file.arrayBuffer()
-      const processed = await processDocx(buffer)
+      const processed = await processFile(file, buffer)
       if (operationId !== documentOperationRef.current) return
       setFileSource({ file, handle, source })
-      setDocument(processed)
+      setContent(processed)
+      setActiveSheet(processed.kind === 'spreadsheet' ? processed.document.sheets[0]?.name ?? '' : '')
+      setLatexRowsOnly(false)
+      setPendingSpreadsheetError(null)
       setLastChecked(new Date())
       requestAnimationFrame(() => {
         const nextScrollContainer = window.document.getElementById('document-scroll')
@@ -108,8 +133,8 @@ function App() {
       })
     } catch (error) {
       if (operationId !== documentOperationRef.current) return
-      const details = error instanceof Error ? error.message : 'The document could not be read.'
-      setErrorMessage(`Unable to open this document. It may be damaged, password-protected, or currently unavailable. ${details}`)
+      const details = error instanceof Error ? error.message : 'The file could not be read.'
+      setErrorMessage(`Unable to open this file. It may be damaged, password-protected, or currently unavailable. ${details}`)
     } finally {
       if (operationId === documentOperationRef.current) setIsLoading(false)
     }
@@ -118,7 +143,10 @@ function App() {
   const handleCloseFile = useCallback(() => {
     documentOperationRef.current += 1
     setFileSource(null)
-    setDocument(null)
+    setContent(null)
+    setActiveSheet('')
+    setLatexRowsOnly(false)
+    setPendingSpreadsheetError(null)
     setLastChecked(null)
     setIsLoading(false)
     setErrorMessage('')
@@ -142,7 +170,15 @@ function App() {
     let file: File
     try {
       const [selectedHandle] = await window.showOpenFilePicker({
-        types: [{ description: 'Microsoft Word document', accept: { [DOCX_MIME]: ['.docx'] } }],
+        types: [{
+          description: 'Documents and spreadsheets',
+          accept: {
+            [DOCX_MIME]: ['.docx'],
+            [XLSX_MIME]: ['.xlsx'],
+            [XLS_MIME]: ['.xls'],
+            'text/csv': ['.csv'],
+          },
+        }],
         multiple: false,
       })
       if (!selectedHandle) return
@@ -166,30 +202,56 @@ function App() {
     const previousScrollTop = scrollContainer?.scrollTop ?? 0
     try {
       if (!(await hasReadPermission(fileSource.handle))) {
-        setErrorMessage('Read access was not granted. Reopen the document and allow read access to enable reload.')
+        setErrorMessage('Read access was not granted. Reopen the file and allow read access to enable reload.')
         return
       }
       const freshFile = await fileSource.handle.getFile()
-      const processed = await processDocx(await freshFile.arrayBuffer())
+      const processed = await processFile(freshFile, await freshFile.arrayBuffer())
       if (operationId !== documentOperationRef.current) return
       setFileSource({ ...fileSource, file: freshFile })
-      setDocument(processed)
+      setContent(processed)
+      if (processed.kind === 'spreadsheet') {
+        setActiveSheet((current) => processed.document.sheets.some((sheet) => sheet.name === current)
+          ? current
+          : processed.document.sheets[0]?.name ?? '')
+      }
       setLastChecked(new Date())
       requestAnimationFrame(() => {
         const nextScrollContainer = window.document.getElementById('document-scroll')
         if (nextScrollContainer) nextScrollContainer.scrollTop = previousScrollTop
       })
-      showToast('Document reloaded and checked.')
+      showToast('File reloaded and checked.')
     } catch (error) {
       if (operationId !== documentOperationRef.current) return
-      const details = error instanceof Error ? error.message : 'The document could not be read.'
-      setErrorMessage(`Unable to reload this document. Check that it is still available and not locked by another application. ${details}`)
+      const details = error instanceof Error ? error.message : 'The file could not be read.'
+      setErrorMessage(`Unable to reload this file. Check that it is still available and not locked by another application. ${details}`)
     } finally {
       if (operationId === documentOperationRef.current) setIsLoading(false)
     }
   }, [fileSource, isLoading, showToast])
 
   const handleFile = useCallback((file: File) => loadFile(file, 'fallback', null), [loadFile])
+
+  const handleNavigateError = useCallback((error: MathErrorItem) => {
+    if (!error.sheetName) return
+    handledSpreadsheetErrorRef.current = null
+    setPendingSpreadsheetError({ ...error })
+    setActiveSheet(error.sheetName)
+    setLatexRowsOnly(true)
+  }, [])
+
+  useEffect(() => {
+    if (!pendingSpreadsheetError || activeSheet !== pendingSpreadsheetError.sheetName ||
+      handledSpreadsheetErrorRef.current === pendingSpreadsheetError.id) return
+    const target = window.document.getElementById(pendingSpreadsheetError.id)
+    if (!target) return
+    target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+    const cell = target.closest<HTMLElement>('[data-cell-address]')
+    cell?.classList.remove('error-pulse')
+    requestAnimationFrame(() => cell?.classList.add('error-pulse'))
+    window.setTimeout(() => cell?.classList.remove('error-pulse'), 1500)
+    handledSpreadsheetErrorRef.current = pendingSpreadsheetError.id
+  }, [activeSheet, content, latexRowsOnly, pendingSpreadsheetError])
 
   const handleCopy = useCallback(async (rawLatex: string) => {
     try {
@@ -221,12 +283,22 @@ function App() {
     event.preventDefault()
     setIsDragging(false)
     const file = event.dataTransfer.files[0]
-    if (file) void handleFile(file)
+    if (file) {
+      if (!getFileKind(file)) {
+        setErrorMessage('Please drop a .docx, .xlsx, .xls, or .csv file.')
+        return
+      }
+      void handleFile(file)
+    }
   }
+
+  const loadedDocument = content?.document
+  const errors = loadedDocument?.errors ?? []
+  const totalMathCount = loadedDocument?.totalMathCount ?? 0
 
   return (
     <div
-      className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100"
+      className="flex h-screen flex-col overflow-hidden bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100"
       onDragEnter={(event) => {
         event.preventDefault()
         if (event.dataTransfer.types.includes('Files')) setIsDragging(true)
@@ -239,8 +311,8 @@ function App() {
     >
       <Toolbar
         fileName={fileSource?.file.name}
-        totalMathCount={document?.totalMathCount ?? 0}
-        errorCount={document?.errors.length ?? 0}
+        totalMathCount={totalMathCount}
+        errorCount={errors.length}
         onOpen={() => void handleOpen()}
         onCloseFile={handleCloseFile}
         onReload={() => void handleReload()}
@@ -253,47 +325,66 @@ function App() {
         onToggleTheme={() => setDarkMode((current) => !current)}
       />
 
-      {errorMessage && (
-        <div className="mx-auto mt-4 flex max-w-5xl items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-950 dark:bg-red-950/40 dark:text-red-200" role="alert">
-          <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <p className="flex-1 leading-6">{errorMessage}</p>
-          <button type="button" className="icon-button -mr-1 -mt-1" aria-label="Dismiss error" onClick={() => setErrorMessage('')}>
-            <X size={15} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {isLoading && !document && (
+      {isLoading && !content && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/15 backdrop-blur-[2px]" role="status" aria-live="polite">
           <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm font-medium text-slate-700 shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
             <LoaderCircle size={18} className="animate-spin text-blue-700 dark:text-blue-300" aria-hidden="true" />
-            Reading and checking your document…
+            Reading and checking your file…
           </div>
         </div>
       )}
 
-      {document && fileSource ? (
-        <main className="flex min-h-0 flex-1 flex-col md:flex-row md:overflow-hidden">
-          <DocumentViewer html={document.html} onCopy={(raw) => void handleCopy(raw)} />
-          {sidebarOpen && <ErrorSidebar errors={document.errors} onCopy={(raw) => void handleCopy(raw)} copiedLatex={copiedLatex} />}
-          {isLoading && (
-            <div className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" role="status">
-              <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
-              Checking document…
-            </div>
-          )}
-        </main>
-      ) : (
-        <DropZone onOpen={() => void handleOpen()} isDragging={isDragging} />
-      )}
-      <Footer />
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {errorMessage && (
+          <div className="mx-auto mt-3 flex w-full max-w-5xl shrink-0 items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-950 dark:bg-red-950/40 dark:text-red-200" role="alert">
+            <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="flex-1 leading-6">{errorMessage}</p>
+            <button type="button" className="icon-button -mr-1 -mt-1" aria-label="Dismiss error" onClick={() => setErrorMessage('')}>
+              <X size={15} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {content && fileSource ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+            {content.kind === 'docx' ? (
+              <DocumentViewer html={content.document.html} onCopy={(raw) => void handleCopy(raw)} />
+            ) : (
+              <SpreadsheetViewer
+                spreadsheet={content.document}
+                activeSheet={activeSheet}
+                onSheetChange={setActiveSheet}
+                onCopy={(raw) => void handleCopy(raw)}
+                latexRowsOnly={latexRowsOnly}
+                onLatexRowsOnlyChange={setLatexRowsOnly}
+              />
+            )}
+            {sidebarOpen && (
+              <ErrorSidebar
+                errors={errors}
+                onCopy={(raw) => void handleCopy(raw)}
+                copiedLatex={copiedLatex}
+                onNavigateError={content.kind === 'spreadsheet' ? handleNavigateError : undefined}
+              />
+            )}
+            {isLoading && (
+              <div className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" role="status">
+                <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
+                Checking file…
+              </div>
+            )}
+          </div>
+        ) : (
+          <DropZone onOpen={() => void handleOpen()} isDragging={isDragging} />
+        )}
+      </main>
+      {!fileSource && !isLoading && <Footer />}
 
       <input
         ref={inputRef}
         type="file"
-        accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        accept=".docx,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
         className="sr-only"
-        aria-label="Choose a Word document"
+        aria-label="Choose a document or spreadsheet"
         onChange={(event) => {
           const file = event.target.files?.[0]
           if (file) void handleFile(file)
@@ -304,7 +395,7 @@ function App() {
         <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-blue-500 bg-blue-50/90 text-center dark:bg-slate-900/90">
           <div>
             <FileUpOverlay />
-            <p className="mt-4 text-lg font-semibold text-slate-900 dark:text-white">Drop your .docx file to open</p>
+            <p className="mt-4 text-lg font-semibold text-slate-900 dark:text-white">Drop a supported file to open</p>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Your document stays on this device</p>
           </div>
         </div>

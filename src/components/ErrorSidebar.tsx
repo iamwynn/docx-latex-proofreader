@@ -5,10 +5,15 @@ interface ErrorSidebarProps {
   errors: MathErrorItem[]
   onCopy: (rawLatex: string) => void
   copiedLatex: string | null
+  onNavigateError?: (error: MathErrorItem) => void
 }
 
-export function ErrorSidebar({ errors, onCopy, copiedLatex }: ErrorSidebarProps) {
+export function ErrorSidebar({ errors, onCopy, copiedLatex, onNavigateError }: ErrorSidebarProps) {
   const goToError = (error: MathErrorItem) => {
+    if (onNavigateError) {
+      onNavigateError(error)
+      return
+    }
     const target = document.getElementById(error.id)
     target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     if (target) {
@@ -61,7 +66,9 @@ export function ErrorSidebar({ errors, onCopy, copiedLatex }: ErrorSidebarProps)
                   <span className="flex size-6 items-center justify-center rounded-md bg-red-50 text-red-700 dark:bg-red-950/70 dark:text-red-300">
                     <AlertTriangle size={13} aria-hidden="true" />
                   </span>
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">Syntax error #{error.index}</span>
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    Syntax error #{error.index}{error.location ? ` · ${error.location}` : ''}
+                  </span>
                   <ScanSearch className="ml-auto text-slate-400" size={15} aria-hidden="true" />
                 </button>
                 <button type="button" onClick={() => goToError(error)} className="mt-3 block max-h-20 w-full overflow-hidden break-all rounded-lg bg-slate-50 px-3 py-2 text-left font-mono text-xs leading-5 text-slate-700 dark:bg-slate-950 dark:text-slate-300">
